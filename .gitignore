@@ -1,0 +1,29 @@
+# 依赖与构建临时产物
+node_modules/
+release-dist/
+_backup_*/
+*.tsbuildinfo
+
+# 忽略历史/备份与打包文件
+*.zip
+*.zip.backup-*
+*.bak
+*.map
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地配置与凭据，禁止入库
+.aiproxy_sxd/
+*.dlconfig
+.env
+.env.*
+
+# 备份/临时文件
+*.bak.*
+*~
+*.orig
