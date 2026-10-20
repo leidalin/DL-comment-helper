@@ -1,7 +1,7 @@
 # DL评论助手 · 维护说明（唯一文档）
 
 > 接手、改代码、发布前只看这一份：功能现状 + 维护规则 + 历史踩坑 + 变更记录。
-> 当前版本 **2.0.3**　最后更新 **2026-10-16**
+> 当前版本 **2.0.3**　最后更新 **2026-10-20**
 
 ---
 
@@ -240,7 +240,59 @@ npm.cmd run build:release
 
 ---
 
+## 十一、GitHub 仓库与远程同步
+
+- 仓库：`https://github.com/leidalin/DL-comment-helper`（**私有**，默认分支 `main`）
+- 工作副本：`G:\常用文件\ai写的exe\DL评论助手_github`（不是源码目录本身；改完源码后按下面步骤镜像过去）
+
+**仓库内容**
+
+| 仓库路径 | 来源 |
+| --- | --- |
+| `README.md` | 仓库自建（项目结构 / 功能概览 / 构建 / 安装） |
+| `src/` `scripts/` `public/` `manifest.json` `package.json` `package-lock.json` `tsconfig.json` `vite.config.ts` | `02_完整源码\插件源码` 原样复制 |
+| `dist/`（27 个文件） | `release-dist` 镜像（**必须与客户目录一致**） |
+| `docs/DL评论助手_维护说明.md` | 本文件 |
+| `docs/V2_客户安装与使用说明.md` | `01_客户使用\V2_客户安装与使用说明.md` |
+
+**不进仓库**：`node_modules`、`release-dist`、`_backup_*`、`*.zip` 及备份包、`*.bak.*`、`.aiproxy_sxd/`、`*.dlconfig`、`.env`（见 `.gitignore`）。交付 zip 作为 Release 资产上传，文件名用 ASCII（`DL-comment-helper-v2.0.3.zip`）——中文名会被 gh 上传成 `DL._V2_._.zip` 这类乱码名。
+
+**发布到 GitHub（发版后执行）**
+
+```powershell
+# 1. 镜像源码与产物到工作副本
+$SRC = "G:\常用文件\ai写的exe\已经完成的检测批量插件chrome_V2"
+$DST = "G:\常用文件\ai写的exe\DL评论助手_github"
+robocopy "$SRC\02_完整源码\插件源码\src" "$DST\src" /MIR
+robocopy "$SRC\02_完整源码\插件源码\scripts" "$DST\scripts" /MIR
+robocopy "$SRC\02_完整源码\插件源码\public" "$DST\public" /MIR
+robocopy "$SRC\02_完整源码\插件源码\release-dist" "$DST\dist" /MIR   # /MIR 顺带清掉历史哈希文件
+Copy-Item "$SRC\02_完整源码\插件源码\manifest.json","$SRC\02_完整源码\插件源码\package.json","$SRC\02_完整源码\插件源码\package-lock.json","$SRC\02_完整源码\插件源码\tsconfig.json","$SRC\02_完整源码\插件源码\vite.config.ts" $DST
+Copy-Item "$SRC\03_需求与维护文档\DL评论助手_维护说明.md" "$DST\docs"
+Copy-Item "$SRC\01_客户使用\V2_客户安装与使用说明.md" "$DST\docs"
+
+# 2. 提交推送
+cd $DST
+git add -A
+git commit -m "release: vX.Y.Z <一句话变更摘要>"
+git push
+```
+
+**版本发布**：`gh release create vX.Y.Z DL-comment-helper-vX.Y.Z.zip --repo leidalin/DL-comment-helper --notes "…SHA256…"`（`gh` 已装在 `C:\Users\Administrator\AppData\Local\gh\bin\gh.exe`，用 `gh auth setup-git` 接管 git 凭据）。
+
+**凭据**：账号 `leidalin`（显示名 `DL-cn`），device-flow OAuth（scope `repo`、`workflow`），token 存于 `%APPDATA%\GitHub CLI\hosts.yml`。缺失 `read:org` 不影响本仓库操作。
+
+---
+
 # 变更记录
+
+## 2026-10-20　代码上 GitHub + 客户目录残留清理
+
+1. **新增 GitHub 私有仓库** `leidalin/DL-comment-helper`（`main` 分支）：源码 70 个文件（`src` / `scripts` / `public` / 工程配置）、插件产物 `dist/`（27 个文件）、`docs/DL评论助手_维护说明.md` 与 `docs/V2_客户安装与使用说明.md`，另加仓库用 `README.md` 与 `.gitignore`。同步步骤见新增的第十一章。
+2. **交付包发 Release** `v2.0.3`，资产名用 ASCII `DL-comment-helper-v2.0.3.zip`（中文名会被 gh 上传成 `DL._V2_._.zip`），SHA256 `96662b0a6d8a02544996c18b0dd8209922f9f07dc87a5511faead53928d34da3`，与 `SHA256SUMS.txt` 一致。
+3. **清掉 10-16 遗留待办**：删除 `01_客户使用\浏览器插件\assets\` 下 4 个无引用的历史哈希文件（`dashboard-Cls8zRJR.js`、`dashboard-lnQwee-z.css`、`evidence-NVFe9YMf.js`、`index-BxSlOgMd.js`）。已核对 HTML 引用表，无一被 `src/*.html` 引用；现 `dist`、`release-dist`、`01_客户使用\浏览器插件` 三者完全一致（各 27 个文件）。
+4. **发布前自检复验通过**：`dist` 内无 `console.` / `debugger;`、无 `.map/.ts/.vue`、`manifest.json` 无 `nativeMessaging`、`content_scripts` 覆盖 6 个平台、源码无硬编码 Key。
+5. **已知遗留**：`src/background/local-client.ts:223` 仍是内网网关默认值 `http://192.168.60.2:8084`，仓库为私有故未改动；若将来转公开需先改成占位符或改为必填。
 
 ## 2026-10-16（下午）　百家号重复评论事故
 
